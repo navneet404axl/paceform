@@ -5,8 +5,8 @@ import { clock, dateText, distance, durationText, miles, sum } from './metrics.j
 export function TrainingVolume({ report }) {
   const [metric, setMetric] = useState('meters')
   const isDistance = metric === 'meters'
-  const { daily, recent, previous, days } = report
-  const total = sum(recent, metric)
+  const { daily, training, previous, days } = report
+  const total = sum(training, metric)
   const before = sum(previous, metric)
   const delta = before ? Math.round(100 * (total - before) / before) : null
   const Change = delta < 0 ? ArrowDownRight : ArrowUpRight

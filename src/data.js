@@ -10,6 +10,7 @@ export function dayAgo(offset) {
 }
 
 export function sport(type) {
+  if (/^(soccer|football(?:_soccer)?)$/i.test(type)) return 'Soccer'
   if (/run|jog/i.test(type)) return 'Run'
   if (/cycl|bike|ride|biking/i.test(type)) return 'Ride'
   if (/walk/i.test(type)) return 'Walk'
@@ -19,24 +20,27 @@ export function sport(type) {
   return type || 'Workout'
 }
 
+function sameActivity(workout, other) {
+  if (workout.sport !== other.sport) return false
+  const startGap = Math.abs(other.start - workout.start)
+  const distanceGap = Math.abs(other.meters - workout.meters)
+  // Providers can report different moving times for the same recording.
+  if (startGap === 0 && distanceGap < 1 && (workout.meters > 0 || workout.sport === 'Strength')) return true
+  return startGap <= 90000 &&
+    distanceGap <= Math.max(100, workout.meters * 0.05) &&
+    Math.abs(other.seconds - workout.seconds) <= Math.max(60, workout.seconds * 0.15)
+}
+
 export function mergeActivities(garmin, strava) {
-  const remaining = new Set(strava)
-  const merged = garmin.map(workout => {
-    const match = [...remaining].find(other =>
-      other.sport === workout.sport &&
-      Math.abs(other.start - workout.start) <= 90000 &&
-      Math.abs(other.seconds - workout.seconds) <= Math.max(60, workout.seconds * 0.15) &&
-      Math.abs(other.meters - workout.meters) <= Math.max(100, workout.meters * 0.05)
-    )
+  // Normalize cached records as well as new imports.
+  const normalize = workout => ({ ...workout, sport: sport(workout.sport) })
+  const remaining = new Set(strava.map(normalize))
+  const merged = garmin.map(normalize).map(workout => {
+    const candidates = [...remaining].filter(other => sameActivity(workout, other))
+    const match = candidates.find(other => other.start === workout.start) ?? candidates[0]
     if (!match) return workout
     remaining.delete(match)
-    return {
-      ...workout,
-      title: match.title || workout.title,
-      hr: workout.hr || match.hr,
-      elevation: workout.elevation ?? match.elevation,
-      stravaId: match.stravaId
-    }
+    return { ...workout, stravaId: match.stravaId }
   })
   return [...merged, ...remaining].sort((a, b) => b.start - a.start)
 }

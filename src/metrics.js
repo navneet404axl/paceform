@@ -46,12 +46,14 @@ export const sum = (items, key) => items.reduce((value, item) => value + (item[k
 export function report(data, days) {
   const dates = Array.from({ length: days }, (_, i) => dayAgo(days - i - 1))
   const recent = data.activities.filter(a => dayKey(new Date(a.start)) >= dates[0] && a.start <= Date.now())
+  const training = data.sources?.garmin ? recent.filter(a => a.garminId != null) : recent
   const previous = data.activities.filter(a => {
+    if (data.sources?.garmin && a.garminId == null) return false
     const date = dayKey(new Date(a.start))
     return date < dates[0] && date >= dayAgo(2 * days - 1)
   })
   const daily = dates.map(date => {
-    const workouts = recent.filter(a => dayKey(new Date(a.start)) === date)
+    const workouts = training.filter(a => dayKey(new Date(a.start)) === date)
     return { date, meters: sum(workouts, 'meters'), seconds: sum(workouts, 'seconds') }
   })
   const recovery = measures.map(measure => {
@@ -63,12 +65,12 @@ export function report(data, days) {
     const average = sum(readings, 'value') / readings.length
     return { ...measure, series, latest, average, count: readings.length }
   })
-  return { days, dates, recent, previous, daily, recovery }
+  return { days, dates, recent, training, previous, daily, recovery }
 }
 
-export function insights({ recent, previous, days, recovery }) {
+export function insights({ training, previous, days, recovery }) {
   const notes = []
-  const runs = recent.filter(a => a.sport === 'Run' && a.meters && a.seconds)
+  const runs = training.filter(a => a.sport === 'Run' && a.meters && a.seconds)
   const priorRuns = previous.filter(a => a.sport === 'Run' && a.meters && a.seconds)
   if (runs.length && priorRuns.length) {
     const pace = list => Math.round(sum(list, 'seconds') / miles(sum(list, 'meters')))
@@ -76,8 +78,8 @@ export function insights({ recent, previous, days, recovery }) {
     const change = difference ? Math.abs(difference) + ' sec/mi ' + (difference < 0 ? 'faster' : 'slower') : 'the same'
     notes.push(['Running pace', 'You averaged ' + clock(pace(runs)) + '/mi across ' + runs.length +
       (runs.length === 1 ? ' run, ' : ' runs, ') + change + ' compared with the previous ' + days + ' days.'])
-  } else if (recent.length) {
-    const longest = recent.reduce((a, b) => a.seconds > b.seconds ? a : b)
+  } else if (training.length) {
+    const longest = training.reduce((a, b) => a.seconds > b.seconds ? a : b)
     notes.push(['Longest session', longest.title + ' lasted ' + clock(longest.seconds) + ' on ' + dateText(longest.start) + '.'])
   }
   for (const { title, latest, average, count, format, unit } of recovery) {
