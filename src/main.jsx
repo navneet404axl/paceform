@@ -80,7 +80,7 @@ function Activities({ items, open, showAll }) {
       return <button className="workout" key={workout.garminId != null ? 'g' + workout.garminId : 's' + workout.stravaId} onClick={() => open(workout)}>
         <span className={'badge ' + color}><Icon size={20}/></span>
         <span className="workout-title"><strong>{workout.title || workout.sport}</strong><small>{dateText(workout.start)} · {timeText(workout.start)}</small></span>
-        <span>{workout.meters ? distance(workout.meters) + ' km' : '—'}</span>
+        <span>{workout.meters ? distance(workout.meters) : '—'}</span>
         <span>{clock(workout.seconds)}</span>
         <span className="workout-hr">{workout.hr ? Math.round(workout.hr) + ' bpm' : '—'}</span>
         <ChevronRight size={17}/>

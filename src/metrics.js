@@ -20,17 +20,18 @@ export function durationText(seconds) {
   const minutes = Math.round(seconds / 60)
   return (minutes >= 60 ? Math.floor(minutes / 60) + 'h ' : '') + minutes % 60 + 'm'
 }
-export const distance = meters => (meters / 1000).toFixed(2)
+export const miles = meters => meters / 1609.344
+export const distance = meters => miles(meters).toFixed(2) + ' mi'
 export function speed(workout) {
   const { sport, meters, seconds } = workout
   if (!meters || !seconds) return ['Speed', '—', '']
-  if (sport === 'Ride') return ['Avg speed', (meters * 3.6 / seconds).toFixed(1), 'km/h']
+  if (sport === 'Ride') return ['Avg speed', (miles(meters) * 3600 / seconds).toFixed(1), 'mph']
   if (sport === 'Swim') return ['Avg pace', clock(seconds * 100 / meters), '/100m']
-  return ['Avg pace', clock(seconds * 1000 / meters), '/km']
+  return ['Avg pace', clock(seconds / miles(meters)), '/mi']
 }
 export function stats(workout) {
   return [
-    ['Distance', workout.meters ? distance(workout.meters) : '—', 'km'],
+    ['Distance', workout.meters ? miles(workout.meters).toFixed(2) : '—', 'mi'],
     ['Duration', clock(workout.seconds), ''],
     speed(workout),
     ['Avg heart rate', workout.hr ? Math.round(workout.hr) : '—', 'bpm']
@@ -70,10 +71,10 @@ export function insights({ recent, previous, days, recovery }) {
   const runs = recent.filter(a => a.sport === 'Run' && a.meters && a.seconds)
   const priorRuns = previous.filter(a => a.sport === 'Run' && a.meters && a.seconds)
   if (runs.length && priorRuns.length) {
-    const pace = list => Math.round(sum(list, 'seconds') * 1000 / sum(list, 'meters'))
+    const pace = list => Math.round(sum(list, 'seconds') / miles(sum(list, 'meters')))
     const difference = pace(runs) - pace(priorRuns)
-    const change = difference ? Math.abs(difference) + ' sec/km ' + (difference < 0 ? 'faster' : 'slower') : 'the same'
-    notes.push(['Running pace', 'You averaged ' + clock(pace(runs)) + '/km across ' + runs.length +
+    const change = difference ? Math.abs(difference) + ' sec/mi ' + (difference < 0 ? 'faster' : 'slower') : 'the same'
+    notes.push(['Running pace', 'You averaged ' + clock(pace(runs)) + '/mi across ' + runs.length +
       (runs.length === 1 ? ' run, ' : ' runs, ') + change + ' compared with the previous ' + days + ' days.'])
   } else if (recent.length) {
     const longest = recent.reduce((a, b) => a.seconds > b.seconds ? a : b)

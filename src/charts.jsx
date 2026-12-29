@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { ArrowDownRight, ArrowUpRight, ChevronRight } from 'lucide-react'
-import { clock, dateText, durationText, sum } from './metrics.js'
+import { clock, dateText, distance, durationText, miles, sum } from './metrics.js'
 
 export function TrainingVolume({ report }) {
   const [metric, setMetric] = useState('meters')
@@ -10,7 +10,7 @@ export function TrainingVolume({ report }) {
   const before = sum(previous, metric)
   const delta = before ? Math.round(100 * (total - before) / before) : null
   const Change = delta < 0 ? ArrowDownRight : ArrowUpRight
-  const values = daily.map(day => day[metric] / (isDistance ? 1000 : 60))
+  const values = daily.map(day => isDistance ? miles(day.meters) : day.seconds / 60)
   const ceiling = Math.max(4, Math.ceil(Math.max(...values) / 4) * 4)
   return <section className="card volume">
     <div className="row">
@@ -21,8 +21,8 @@ export function TrainingVolume({ report }) {
       </div>
     </div>
     <div className="total">
-      <strong>{isDistance ? (total / 1000).toFixed(1) : durationText(total)}</strong>
-      {isDistance && <span className="unit">km</span>}
+      <strong>{isDistance ? miles(total).toFixed(1) : durationText(total)}</strong>
+      {isDistance && <span className="unit">mi</span>}
       {delta !== null && <>
         <span className={'delta ' + (delta < 0 ? 'down' : '')}>
           {delta !== 0 && <Change size={15}/>} {Math.abs(delta)}%
@@ -36,9 +36,9 @@ export function TrainingVolume({ report }) {
       </div>
       <div className="bars">
         {daily.map((day, i) => <div className="column" tabIndex={0} key={day.date}
-          aria-label={dateText(day.date) + ' · ' + (isDistance ? values[i].toFixed(2) + ' km' : clock(day.seconds))}>
+          aria-label={dateText(day.date) + ' · ' + (isDistance ? distance(day.meters) : clock(day.seconds))}>
           <div className="bar" style={{ height: values[i] / ceiling * 100 + '%' }}>
-            <span className="tip">{dateText(day.date)} · {isDistance ? values[i].toFixed(2) + ' km' : clock(day.seconds)}</span>
+            <span className="tip">{dateText(day.date)} · {isDistance ? distance(day.meters) : clock(day.seconds)}</span>
           </div>
           {(days === 7 || i % (days / 7) === days / 7 - 1) &&
             <span className="tick">{days === 7 ? dateText(day.date, { weekday: 'short' }) : dateText(day.date, { day: 'numeric' })}</span>}
